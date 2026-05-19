@@ -1,0 +1,14 @@
+# API Service - Exposes the API externally
+apiVersion: v1
+kind: Service
+metadata:
+  name: mc-api-service
+  namespace: minecraft
+spec:
+  type: LoadBalancer
+  selector:
+    app: mc-api
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP

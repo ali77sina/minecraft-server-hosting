@@ -1,0 +1,222 @@
+{
+  "fabric": {
+    "1.21.11": {
+      "fabric_api": "0.120.0+1.21.11",
+      "fabric_loader": "0.18.4",
+      "yarn_mappings": "1.21.11+build.1",
+      "loom_version": "1.9-SNAPSHOT",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.4": {
+      "fabric_api": "0.115.0+1.21.4",
+      "fabric_loader": "0.18.4",
+      "yarn_mappings": "1.21.4+build.1",
+      "loom_version": "1.9-SNAPSHOT",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.1": {
+      "fabric_api": "0.102.1+1.21.1",
+      "fabric_loader": "0.18.4",
+      "yarn_mappings": "1.21.1+build.3",
+      "loom_version": "1.7-SNAPSHOT",
+      "gradle_version": "8.9",
+      "java_version": 21
+    },
+    "1.20.6": {
+      "fabric_api": "0.100.4+1.20.6",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.20.6+build.1",
+      "loom_version": "1.6-SNAPSHOT",
+      "gradle_version": "8.7",
+      "java_version": 21
+    },
+    "1.20.4": {
+      "fabric_api": "0.97.0+1.20.4",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.20.4+build.3",
+      "loom_version": "1.5-SNAPSHOT",
+      "gradle_version": "8.6",
+      "java_version": 17
+    },
+    "1.20.1": {
+      "fabric_api": "0.92.2+1.20.1",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.20.1+build.10",
+      "loom_version": "1.3-SNAPSHOT",
+      "gradle_version": "8.1",
+      "java_version": 17
+    },
+    "1.19.4": {
+      "fabric_api": "0.87.2+1.19.4",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.19.4+build.2",
+      "loom_version": "1.2-SNAPSHOT",
+      "gradle_version": "8.1",
+      "java_version": 17
+    },
+    "1.19.2": {
+      "fabric_api": "0.77.0+1.19.2",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.19.2+build.28",
+      "loom_version": "1.2-SNAPSHOT",
+      "gradle_version": "7.4",
+      "java_version": 17
+    },
+    "1.18.2": {
+      "fabric_api": "0.76.1+1.18.2",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.18.2+build.3",
+      "loom_version": "1.2-SNAPSHOT",
+      "gradle_version": "7.4",
+      "java_version": 17
+    },
+    "1.16.5": {
+      "fabric_api": "0.42.0+1.16",
+      "fabric_loader": "0.16.10",
+      "yarn_mappings": "1.16.5+build.10",
+      "loom_version": "1.2-SNAPSHOT",
+      "gradle_version": "7.1",
+      "java_version": 8
+    }
+  },
+  "forge": {
+    "1.21.11": {
+      "forge_version": "61.1.1",
+      "mappings_channel": "official",
+      "mappings_version": "1.21.11",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.4": {
+      "forge_version": "54.0.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.21.4",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.1": {
+      "forge_version": "51.0.32",
+      "mappings_channel": "official",
+      "mappings_version": "1.21.1",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.9",
+      "java_version": 21
+    },
+    "1.20.6": {
+      "forge_version": "50.1.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.20.6",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.7",
+      "java_version": 21
+    },
+    "1.20.4": {
+      "forge_version": "49.0.49",
+      "mappings_channel": "official",
+      "mappings_version": "1.20.4",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.6",
+      "java_version": 17
+    },
+    "1.20.1": {
+      "forge_version": "47.3.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.20.1",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.1",
+      "java_version": 17
+    },
+    "1.19.4": {
+      "forge_version": "45.3.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.19.4",
+      "forgegradle_version": "6.0.+",
+      "gradle_version": "8.1",
+      "java_version": 17
+    },
+    "1.19.2": {
+      "forge_version": "43.3.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.19.2",
+      "forgegradle_version": "5.1.+",
+      "gradle_version": "7.4",
+      "java_version": 17
+    },
+    "1.18.2": {
+      "forge_version": "40.2.0",
+      "mappings_channel": "official",
+      "mappings_version": "1.18.2",
+      "forgegradle_version": "5.1.+",
+      "gradle_version": "7.4",
+      "java_version": 17
+    },
+    "1.16.5": {
+      "forge_version": "36.2.39",
+      "mappings_channel": "official",
+      "mappings_version": "1.16.5",
+      "forgegradle_version": "5.1.+",
+      "gradle_version": "7.1",
+      "java_version": 8
+    },
+    "1.12.2": {
+      "forge_version": "14.23.5.2860",
+      "mappings_channel": "snapshot",
+      "mappings_version": "20171003",
+      "forgegradle_version": "rfg",
+      "gradle_version": "7.4",
+      "java_version": 8,
+      "note": "Uses RetroFuturaGradle"
+    },
+    "1.7.10": {
+      "forge_version": "10.13.4.1614",
+      "mappings_channel": "stable",
+      "mappings_version": "12",
+      "forgegradle_version": "rfg",
+      "gradle_version": "7.4",
+      "java_version": 8,
+      "note": "Uses RetroFuturaGradle"
+    }
+  },
+  "neoforge": {
+    "1.21.11": {
+      "neoforge_version": "21.11.38-beta",
+      "mappings": "neoform-1.21.11",
+      "moddevgradle_version": "2.0.12",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.4": {
+      "neoforge_version": "21.4.15-beta",
+      "mappings": "neoform-1.21.4",
+      "moddevgradle_version": "2.0.+",
+      "gradle_version": "8.11",
+      "java_version": 21
+    },
+    "1.21.1": {
+      "neoforge_version": "21.1.65",
+      "mappings": "neoform-1.21.1",
+      "moddevgradle_version": "2.0.+",
+      "gradle_version": "8.9",
+      "java_version": 21
+    },
+    "1.20.6": {
+      "neoforge_version": "20.6.119",
+      "mappings": "official",
+      "moddevgradle_version": "1.0.+",
+      "gradle_version": "8.7",
+      "java_version": 21
+    },
+    "1.20.4": {
+      "neoforge_version": "20.4.236",
+      "mappings": "official",
+      "neograde_version": "7.0.+",
+      "gradle_version": "8.6",
+      "java_version": 17
+    }
+  }
+}
+

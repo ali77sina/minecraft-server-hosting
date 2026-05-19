@@ -1,0 +1,67 @@
+# Minecraft Server Container for GKE
+# Runs Minecraft server with Claude Code integration
+
+FROM eclipse-temurin:21-jdk-jammy
+
+# Install dependencies and Node.js 20.x (required for Claude CLI)
+RUN apt-get update && apt-get install -y \
+    curl \
+    wget \
+    jq \
+    screen \
+    python3 \
+    python3-pip \
+    unzip \
+    ca-certificates \
+    gnupg \
+    gosu \
+    && mkdir -p /etc/apt/keyrings \
+    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list \
+    && apt-get update \
+    && apt-get install -y nodejs \
+    # Install Google Cloud SDK (for gsutil - GCS data persistence)
+    && echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" | tee -a /etc/apt/sources.list.d/google-cloud-sdk.list \
+    && curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg \
+    && apt-get update \
+    && apt-get install -y google-cloud-cli \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Claude Code CLI via npm (more reliable than install script)
+RUN npm install -g @anthropic-ai/claude-code
+
+# Create minecraft user and server directory
+RUN useradd -m -s /bin/bash minecraft && \
+    mkdir -p /home/minecraft/server && \
+    mkdir -p /data && \
+    chown -R minecraft:minecraft /home/minecraft /data
+
+WORKDIR /data
+
+# Download Fabric installer (default)
+RUN wget -O /tmp/fabric-installer.jar \
+    "https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.0.1/fabric-installer-1.0.1.jar" && \
+    chmod 644 /tmp/fabric-installer.jar
+
+# Copy startup scripts
+COPY mc-entrypoint.sh /usr/local/bin/
+COPY download-mod.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/*.sh
+
+# Environment variables
+ENV MC_VERSION=1.21.1
+ENV MOD_LOADER=fabric
+ENV RAM_GB=4
+ENV SERVER_PORT=25565
+ENV EULA=true
+
+# Expose Minecraft port
+EXPOSE 25565
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+    CMD pgrep -f "java.*jar" || exit 1
+
+# Run as root to handle PVC permissions
+# The entrypoint will create files as needed
+ENTRYPOINT ["/usr/local/bin/mc-entrypoint.sh"]

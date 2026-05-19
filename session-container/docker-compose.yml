@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  minecraft-session:
+    build: .
+    image: minecraft-session:latest
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - MC_VERSION=${MC_VERSION:-1.21.11}
+      - MOD_LOADER=${MOD_LOADER:-fabric}
+      - MC_USERNAME=${MC_USERNAME:-}
+      - MC_UUID=${MC_UUID:-}
+      - MC_TOKEN=${MC_TOKEN:-}
+      - DISPLAY=:99
+    volumes:
+      # Persist project data per user
+      - ./sessions/${USER_ID:-default}/project:/home/minecraft/project
+      - ./sessions/${USER_ID:-default}/.minecraft:/home/minecraft/.minecraft
+    ports:
+      - "${HOST_PORT:-25565}:25565"  # Minecraft server
+      - "${VNC_PORT:-5900}:5900"     # VNC for debugging
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_PTRACE  # For debugging if needed
+    restart: unless-stopped
+
+  # Stream server runs on host, captures container's X display via VNC
+  # This service definition is just for reference - actual stream server stays on host
+
