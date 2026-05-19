@@ -1,0 +1,26 @@
+# Caddyfile for Server-Only Service
+# Replace {$DOMAIN} with your actual domain
+
+{$DOMAIN:servers.orcaengine.ai} {
+    # API routes
+    handle /api/* {
+        reverse_proxy api:5000
+    }
+    
+    # Health check
+    handle /health {
+        reverse_proxy api:5000
+    }
+    
+    # Default response
+    handle {
+        respond "Minecraft Server API" 200
+    }
+    
+    # Logging
+    log {
+        output stdout
+        format console
+    }
+}
+

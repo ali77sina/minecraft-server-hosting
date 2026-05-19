@@ -1,0 +1,49 @@
+# Docker Compose for Minecraft Server-Only Service
+# Manages multiple isolated Minecraft server containers with Claude Code
+
+services:
+  # API Server - manages containers and Claude Code
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "5000:5000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/data
+    environment:
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-http://10.128.0.118:4000}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-sk-minecraft-ai-2026}
+      - GCS_BUCKET=${GCS_BUCKET:-gs://minecraft-ai-projects-1770543823}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+    restart: unless-stopped
+    networks:
+      - minecraft-net
+
+  # Caddy reverse proxy for HTTPS
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    networks:
+      - minecraft-net
+
+networks:
+  minecraft-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  caddy_data:
+  caddy_config:
+

@@ -1,0 +1,223 @@
+# Multi-Version Minecraft Server Container with Claude Code
+# Supports: Vanilla, Fabric, Forge, NeoForge
+# Any Minecraft version from 1.7.10 to latest
+#
+# Build args:
+#   MC_VERSION - Minecraft version (e.g., 1.21.11, 1.20.1, 1.12.2)
+#   MOD_LOADER - vanilla, fabric, forge, neoforge
+#
+# Examples:
+#   docker build --build-arg MC_VERSION=1.21.11 --build-arg MOD_LOADER=fabric .
+#   docker build --build-arg MC_VERSION=1.12.2 --build-arg MOD_LOADER=forge .
+#   docker build --build-arg MC_VERSION=1.20.1 --build-arg MOD_LOADER=neoforge .
+
+# Build arguments - these can be overridden at build time
+ARG MC_VERSION=1.21.11
+ARG MOD_LOADER=fabric
+
+# Select Java version based on MC version
+# 1.7.10-1.16.5 = Java 8, 1.17-1.17.1 = Java 16, 1.18+ = Java 17/21
+ARG JAVA_VERSION=21
+
+FROM eclipse-temurin:${JAVA_VERSION}-jdk-jammy
+
+LABEL maintainer="orcaengine"
+LABEL description="Multi-Version Minecraft Server with Claude Code"
+
+# Re-declare ARGs after FROM (they get reset)
+ARG MC_VERSION
+ARG MOD_LOADER
+
+# Set as environment variables for runtime use
+ENV MC_VERSION=${MC_VERSION}
+ENV MOD_LOADER=${MOD_LOADER}
+
+# Fabric versions (used if MOD_LOADER=fabric)
+ENV FABRIC_LOADER_VERSION=0.16.10
+ENV FABRIC_INSTALLER_VERSION=1.0.1
+
+# Forge installer URL pattern
+ENV FORGE_INSTALLER_URL=""
+
+# Install system dependencies + Node.js for Claude Code
+RUN apt-get update && apt-get install -y \
+    curl \
+    wget \
+    screen \
+    jq \
+    git \
+    unzip \
+    ca-certificates \
+    gnupg \
+    python3 \
+    python3-pip \
+    && mkdir -p /etc/apt/keyrings \
+    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list \
+    && apt-get update \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Claude Code CLI
+RUN npm install -g @anthropic-ai/claude-code
+
+# Create minecraft user
+RUN useradd -m -s /bin/bash minecraft
+WORKDIR /home/minecraft
+
+# Claude Code will ping external proxy
+ENV ANTHROPIC_BASE_URL=http://10.128.0.118:4000
+
+# Create directories
+RUN mkdir -p /home/minecraft/server-template/mods \
+    /home/minecraft/server-template/config \
+    /home/minecraft/server-template/world/datapacks \
+    /home/minecraft/scripts
+
+# Copy the universal setup script that handles all mod loaders
+COPY scripts/setup-server.sh /home/minecraft/scripts/setup-server.sh
+RUN chmod +x /home/minecraft/scripts/setup-server.sh
+
+# Run the setup script to install the correct server type
+RUN /home/minecraft/scripts/setup-server.sh
+
+# Accept EULA
+RUN echo "eula=true" > /home/minecraft/server-template/eula.txt
+
+# Create server.properties with good defaults
+RUN echo "server-port=25565" > /home/minecraft/server-template/server.properties && \
+    echo "online-mode=false" >> /home/minecraft/server-template/server.properties && \
+    echo "max-players=20" >> /home/minecraft/server-template/server.properties && \
+    echo "difficulty=normal" >> /home/minecraft/server-template/server.properties && \
+    echo "gamemode=survival" >> /home/minecraft/server-template/server.properties && \
+    echo "motd=\\u00A7b\\u00A7lMinecraft ${MC_VERSION} ${MOD_LOADER} Server \\u00A77| AI-Powered" >> /home/minecraft/server-template/server.properties && \
+    echo "enable-command-block=true" >> /home/minecraft/server-template/server.properties && \
+    echo "spawn-protection=0" >> /home/minecraft/server-template/server.properties && \
+    echo "view-distance=10" >> /home/minecraft/server-template/server.properties && \
+    echo "allow-flight=true" >> /home/minecraft/server-template/server.properties && \
+    echo "pvp=true" >> /home/minecraft/server-template/server.properties && \
+    echo "level-name=world" >> /home/minecraft/server-template/server.properties
+
+# Create empty JSON files
+RUN echo '[]' > /home/minecraft/server-template/ops.json && \
+    echo '[]' > /home/minecraft/server-template/whitelist.json && \
+    echo '[]' > /home/minecraft/server-template/banned-players.json && \
+    echo '[]' > /home/minecraft/server-template/banned-ips.json
+
+# Copy helper scripts
+COPY scripts/download-mod.sh /home/minecraft/scripts/download-mod.sh
+COPY scripts/search-mods.sh /home/minecraft/scripts/search-mods.sh
+COPY scripts/list-mods.sh /home/minecraft/scripts/list-mods.sh
+RUN chmod +x /home/minecraft/scripts/*.sh
+
+# Copy comprehensive CLAUDE.md
+COPY config/CLAUDE.md /home/minecraft/server-template/CLAUDE.md
+
+# Create .claudeignore
+RUN echo '# Large binary files - do not read these' > /home/minecraft/server-template/.claudeignore && \
+    echo '*.jar' >> /home/minecraft/server-template/.claudeignore && \
+    echo '*.zip' >> /home/minecraft/server-template/.claudeignore && \
+    echo '*.tar.gz' >> /home/minecraft/server-template/.claudeignore && \
+    echo '*.nbt' >> /home/minecraft/server-template/.claudeignore && \
+    echo '' >> /home/minecraft/server-template/.claudeignore && \
+    echo '# World data - too large' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'world/region/' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'world/DIM*/' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'world/poi/' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'world/entities/' >> /home/minecraft/server-template/.claudeignore && \
+    echo '' >> /home/minecraft/server-template/.claudeignore && \
+    echo '# Logs' >> /home/minecraft/server-template/.claudeignore && \
+    echo '*.log' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'logs/' >> /home/minecraft/server-template/.claudeignore && \
+    echo '' >> /home/minecraft/server-template/.claudeignore && \
+    echo '# Cache' >> /home/minecraft/server-template/.claudeignore && \
+    echo '.fabric/' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'libraries/' >> /home/minecraft/server-template/.claudeignore && \
+    echo 'versions/' >> /home/minecraft/server-template/.claudeignore
+
+# Create dynamic start script that detects the server type
+RUN echo '#!/bin/bash' > /home/minecraft/start.sh && \
+    echo 'echo "==================================="' >> /home/minecraft/start.sh && \
+    echo 'echo "Minecraft Server Starting"' >> /home/minecraft/start.sh && \
+    echo 'echo "==================================="' >> /home/minecraft/start.sh && \
+    echo 'echo "Version: ${MC_VERSION}"' >> /home/minecraft/start.sh && \
+    echo 'echo "Mod Loader: ${MOD_LOADER}"' >> /home/minecraft/start.sh && \
+    echo 'echo ""' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo 'SERVER_DIR=/home/minecraft/server' >> /home/minecraft/start.sh && \
+    echo 'TEMPLATE_DIR=/home/minecraft/server-template' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo '# First run - copy template files' >> /home/minecraft/start.sh && \
+    echo 'if [ ! -f "$SERVER_DIR/eula.txt" ]; then' >> /home/minecraft/start.sh && \
+    echo '    echo "First run - setting up server..."' >> /home/minecraft/start.sh && \
+    echo '    cp -r $TEMPLATE_DIR/* $SERVER_DIR/' >> /home/minecraft/start.sh && \
+    echo '    echo "Server files copied."' >> /home/minecraft/start.sh && \
+    echo 'fi' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo '# Copy helper scripts to server directory' >> /home/minecraft/start.sh && \
+    echo 'cp -f /home/minecraft/scripts/*.sh $SERVER_DIR/ 2>/dev/null || true' >> /home/minecraft/start.sh && \
+    echo 'chmod +x $SERVER_DIR/*.sh 2>/dev/null || true' >> /home/minecraft/start.sh && \
+    echo 'export PATH="/home/minecraft/scripts:$SERVER_DIR:$PATH"' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo 'cd $SERVER_DIR' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo '# Detect which jar to run' >> /home/minecraft/start.sh && \
+    echo 'if [ -f "fabric-server-launch.jar" ]; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE="fabric-server-launch.jar"' >> /home/minecraft/start.sh && \
+    echo 'elif [ -f "forge-server.jar" ]; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE="forge-server.jar"' >> /home/minecraft/start.sh && \
+    echo 'elif ls forge-*-shim.jar 1>/dev/null 2>&1; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE=$(ls forge-*-shim.jar | head -1)' >> /home/minecraft/start.sh && \
+    echo 'elif ls forge-*.jar 1>/dev/null 2>&1; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE=$(ls forge-*.jar | grep -v installer | head -1)' >> /home/minecraft/start.sh && \
+    echo 'elif [ -f "neoforge-server.jar" ]; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE="neoforge-server.jar"' >> /home/minecraft/start.sh && \
+    echo 'elif [ -f "server.jar" ]; then' >> /home/minecraft/start.sh && \
+    echo '    JAR_FILE="server.jar"' >> /home/minecraft/start.sh && \
+    echo 'else' >> /home/minecraft/start.sh && \
+    echo '    echo "ERROR: No server jar found!"' >> /home/minecraft/start.sh && \
+    echo '    exit 1' >> /home/minecraft/start.sh && \
+    echo 'fi' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo 'echo "Starting server with: $JAR_FILE"' >> /home/minecraft/start.sh && \
+    echo 'screen -dmS minecraft java -Xmx2G -Xms1G -jar "$JAR_FILE" nogui' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo 'echo ""' >> /home/minecraft/start.sh && \
+    echo 'echo "Server started!"' >> /home/minecraft/start.sh && \
+    echo 'echo "Claude Code is ready to help configure your server!"' >> /home/minecraft/start.sh && \
+    echo '' >> /home/minecraft/start.sh && \
+    echo '# Keep container running' >> /home/minecraft/start.sh && \
+    echo 'tail -f /dev/null' >> /home/minecraft/start.sh && \
+    chmod +x /home/minecraft/start.sh
+
+# Create restart script
+RUN echo '#!/bin/bash' > /home/minecraft/server-template/restart.sh && \
+    echo 'echo "Stopping server..."' >> /home/minecraft/server-template/restart.sh && \
+    echo 'screen -S minecraft -X stuff "stop\\n"' >> /home/minecraft/server-template/restart.sh && \
+    echo 'sleep 5' >> /home/minecraft/server-template/restart.sh && \
+    echo 'echo "Starting server..."' >> /home/minecraft/server-template/restart.sh && \
+    echo 'cd /home/minecraft/server' >> /home/minecraft/server-template/restart.sh && \
+    echo 'JAR_FILE=$(ls *.jar | grep -E "fabric-server-launch|forge-.*[^installer]|neoforge-server|server" | head -1)' >> /home/minecraft/server-template/restart.sh && \
+    echo 'screen -dmS minecraft java -Xmx2G -Xms1G -jar "$JAR_FILE" nogui' >> /home/minecraft/server-template/restart.sh && \
+    echo 'echo "Server restarted!"' >> /home/minecraft/server-template/restart.sh && \
+    chmod +x /home/minecraft/server-template/restart.sh
+
+# Create view-logs script
+RUN echo '#!/bin/bash' > /home/minecraft/server-template/view-logs.sh && \
+    echo 'LINES=${1:-50}' >> /home/minecraft/server-template/view-logs.sh && \
+    echo 'if [ -f "/home/minecraft/server/logs/latest.log" ]; then' >> /home/minecraft/server-template/view-logs.sh && \
+    echo '    tail -n $LINES /home/minecraft/server/logs/latest.log' >> /home/minecraft/server-template/view-logs.sh && \
+    echo 'else' >> /home/minecraft/server-template/view-logs.sh && \
+    echo '    echo "No logs found yet."' >> /home/minecraft/server-template/view-logs.sh && \
+    echo 'fi' >> /home/minecraft/server-template/view-logs.sh && \
+    chmod +x /home/minecraft/server-template/view-logs.sh
+
+# Set ownership
+RUN chown -R minecraft:minecraft /home/minecraft
+
+USER minecraft
+WORKDIR /home/minecraft/server
+
+EXPOSE 25565
+
+CMD ["/home/minecraft/start.sh"]

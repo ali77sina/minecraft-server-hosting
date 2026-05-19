@@ -1,0 +1,25 @@
+# API Server for Minecraft Server-Only Service
+# This API manages Docker containers - Claude Code runs INSIDE each Minecraft container
+FROM python:3.11-slim
+
+# Install system dependencies (just need docker CLI to run docker exec)
+RUN apt-get update && apt-get install -y \
+    curl \
+    docker.io \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy requirements and install
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application
+COPY server.py .
+
+# Create data directory
+RUN mkdir -p /data/projects
+
+EXPOSE 5000
+
+CMD ["python", "server.py"]
